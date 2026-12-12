@@ -4,7 +4,9 @@ The POS runs in plain HTML, CSS and JavaScript. The interface uses an original S
 
 ## Open the demo
 
-Open **site/index.html** in a modern browser. Try **1001** for the demo owner or **1002** for the demo cashier. Checkout, receipts, inventory, customers, repairs, coverage, key cutting and sales history are available with sample data. Data resets on reload. For the public demo at the shorter GitHub Pages URL, upload the top-level **index.html** and the **site/** folder together to the root of your Star-Service repository. In **Settings → Pages**, choose **Deploy from a branch → main → / (root)**. The top-level page forwards visitors to **site/**. Keep the Google Sheets deployment files separate from the public upload.
+Open **index.html**. Choose **Open staff portal** to sign in to the deployed Apps Script app and record sales in Google Sheets. Choose **Try the demo** to practise with sample staff code **1001** or **1002**. Demo records reset on reload.
+
+For GitHub Pages, publish this repository's top level on **main → / (root)**. The homepage is **index.html** and the practice checkout is **demo.html**.
 
 ## Set up private Google Sheets storage
 
