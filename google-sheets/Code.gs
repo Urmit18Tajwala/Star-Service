@@ -62,23 +62,36 @@ function read_(book, name) {
   })).filter(row=>String(row[fields[0]]).trim())};
 }
 
-function staff_(book, code) {
-  const email = Session.getActiveUser().getEmail().trim().toLowerCase();
-  if (!email || typeof code !== 'string' || !/^[0-9]{4}$/.test(code)) {
-    reject_('Google identity or staff code could not be verified.');
+function requireShopKey_(properties, key) {
+  const expected = properties.getProperty('SHOP_KEY_SHA256');
+  if (!expected || !/^[0-9a-f]{64}$/.test(expected)) throw new Error('The owner needs to configure this shop portal.');
+  if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) throw new Error('Set up this shop browser first.');
+  const actual = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key, Utilities.Charset.UTF_8)
+    .map(byte => (byte & 255).toString(16).padStart(2, '0')).join('');
+  let difference = 0;
+  for (let index = 0; index < expected.length; index++) {
+    difference |= actual.charCodeAt(index) ^ expected.charCodeAt(index);
   }
-  const rows = read_(book,'Staff').rows;
-  const matches = rows.filter(row=>row.code===code);
-  if (matches.length !== 1) reject_('Staff code is unavailable.');
-  const row = matches[0];
-  if (String(row.email).trim().toLowerCase()!==email || String(row.active).toLowerCase()!=='true' || !['owner','manager','staff'].includes(row.role)) {
-    reject_('Staff code is unavailable.');
-  }
-  return {name:String(row.name),code,role:row.role};
+  if (difference !== 0) throw new Error('The shop access key was rejected. Ask the owner to set up this browser again.');
 }
 
-function request(action, code, payload) {
-  const bookId = PropertiesService.getScriptProperties().getProperty('BOOK_ID');
+function staff_(book, code) {
+  if (typeof code !== 'string' || !/^[0-9]{4}$/.test(code)) reject_('Enter a four-digit staff ID.');
+  const rows = read_(book,'Staff').rows;
+  const matches = rows.filter(row=>row.code===code);
+  if (matches.length !== 1) reject_('Staff ID is unavailable.');
+  const row = matches[0];
+  if (!String(row.name).trim() || String(row.active).toLowerCase()!=='true' || !['owner','manager','staff'].includes(row.role)) {
+    reject_('Staff ID is unavailable.');
+  }
+  // A short identifier on a shared checkout browser never grants owner access.
+  return {name:String(row.name),code,role:'staff'};
+}
+
+function request(action, code, payload, shopKey) {
+  const properties = PropertiesService.getScriptProperties();
+  requireShopKey_(properties, shopKey);
+  const bookId = properties.getProperty('BOOK_ID');
   if (!bookId) throw new Error('Set up the workbook before opening the portal.');
   const book = SpreadsheetApp.openById(bookId);
   const lock = LockService.getScriptLock();
