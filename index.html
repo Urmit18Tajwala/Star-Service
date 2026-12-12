@@ -2,41 +2,28 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Star Service Hub</title>
-<link rel="stylesheet" href="./styles.css">
-<script defer src="./app.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem; background: #f1f4f9; color: #17253a; font: 1rem/1.55 system-ui, sans-serif; }
+main { width: min(100%, 32rem); padding: clamp(1.5rem, 6vw, 3rem); border: 1px solid #dce4ef; border-top: .4rem solid #f9c761; border-radius: 1rem; background: white; }
+h1 { margin: 0; line-height: 1.1; letter-spacing: -.04em; }
+p { color: #52637b; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+a { color: #2450a8; }
+.primary { padding: .65rem 1rem; border-radius: .55rem; background: #2450a8; color: white; font-weight: 650; text-decoration: none; }
+a:focus-visible { outline: 3px solid #9a5600; outline-offset: 3px; }
+</style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand"><span aria-hidden="true">★</span><div><strong>Star Service</strong><small>Retail &amp; Repair Hub</small></div></div>
-    <nav aria-label="Shop sections">
-      <button data-page="home" class="active">Overview</button>
-      <button data-page="checkout">Checkout</button>
-      <button data-page="repairs">Repair orders</button>
-      <button data-page="customers">Customers</button>
-      <button data-page="coverage">Coverage &amp; warranties</button>
-      <button data-page="keys">Key cutting</button>
-      <button data-page="stock">Inventory</button>
-      <button data-page="sales">Sales history</button>
-    </nav>
-    <div class="store">SSH001 <span>·</span> AUD</div>
-  </aside>
-  <main>
-    <header class="bar"><span id="connection"></span><div><span id="staff"></span> <button id="signout" class="quiet" hidden>Sign out</button></div></header>
-    <section id="login" class="login" aria-labelledby="login-title">
-      <form id="login-form" class="panel">
-        <h1 id="login-title">Open staff portal</h1>
-        <p id="login-help"></p>
-        <label for="staff-code">Four-digit staff code</label>
-        <input id="staff-code" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required>
-        <button class="primary">Open portal</button>
-      </form>
-    </section>
-    <div id="notice" class="notice" role="status" hidden></div>
-    <div id="workspace" hidden></div>
-  </main>
-</div>
+<main>
+  <h1>Star Service Hub</h1>
+  <p>Open the staff portal to record sales in Google Sheets. Use your approved Google account and four-digit staff code.</p>
+  <div class="actions">
+    <a class="primary" href="https://script.google.com/macros/s/AKfycbweHcHIjrBKjZ0yNiIjNO5XaGMlXFHB0piUi-TtK9QHoFFOWK6YW-pA8BBXzJdBkSckrg/exec">Open staff portal</a>
+    <a href="./demo.html">Try the demo</a>
+  </div>
+</main>
 </body>
 </html>
