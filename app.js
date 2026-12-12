@@ -31,25 +31,10 @@ let page = 'home';
 let cart = new Map();
 let busy = false;
 
-const shopKeyStorage = 'star-service.checkout-access.v1';
-let shopKey;
-if (live) {
-  try { shopKey = localStorage.getItem(shopKeyStorage); }
-  catch { shopKey = null; }
-  const unlock = $('shop-access');
-  unlock.hidden = false;
-  unlock.open = !shopKey;
-  $('forget-shop').addEventListener('click', () => {
-    shopKey = null;
-    try { localStorage.removeItem(shopKeyStorage); } catch {}
-    $('shop-key').value = '';
-    unlock.open = true;
-    $('shop-key').focus();
-  });
-}
+let staffSession;
 
 $('connection').textContent = live ? 'Google Sheets workspace' : 'Demo · sample data only';
-$('login-help').textContent = live ? 'Enter your four-digit staff ID. The owner sets up this browser before its first sale.' : 'Try 1001 for the demo owner or 1002 for the demo cashier. Demo records reset on reload.';
+$('login-help').textContent = live ? 'Enter your four-digit staff ID.' : 'Try 1001 for the demo owner or 1002 for the demo cashier. Demo records reset on reload.';
 document.querySelectorAll('nav button').forEach((button) => { button.disabled = true; });
 
 function message(text = '', error = false) {
@@ -70,7 +55,7 @@ function parseCash(value) {
 }
 
 async function getData(action, payload = {}) {
-  if (live) return rpc(action, staffCode, payload, shopKey);
+  if (live) return rpc(action, action === 'open' ? staffCode : staffSession, payload);
   if (action === 'open') {
     const names = {'1001':'Demo owner','1002':'Demo cashier'};
     if (!names[staffCode]) throw new Error('Use sample code 1001 or 1002.');
@@ -120,14 +105,8 @@ $('login-form').addEventListener('submit', (event) => {
   event.preventDefault();
   perform(event.submitter, async () => {
     staffCode = $('staff-code').value;
-    if (live && $('shop-key').value.trim()) shopKey = $('shop-key').value.trim();
     const data = await getData('open');
-    if (live) {
-      try { localStorage.setItem(shopKeyStorage, shopKey); }
-      catch { /* Keep the key for this tab if browser storage is unavailable. */ }
-      $('shop-key').value = '';
-      $('shop-access').open = false;
-    }
+    staffSession = data.session;
     profile = data.profile;
     model = data.model;
     $('staff').textContent = profile.name + ' · ' + profile.code;
@@ -138,24 +117,26 @@ $('login-form').addEventListener('submit', (event) => {
     show('home');
   });
 });
-$('signout').addEventListener('click', () => {
+$('signout').addEventListener('click', (event) => {
   if (!live) { location.reload(); return; }
   if (busy || pendingSale) {
     message('Finish or retry the current sale before signing out.', true);
     return;
   }
-  profile = staffCode = receipt = undefined;
-  cart.clear();
-  model = blank();
-  workspace.replaceChildren();
-  workspace.hidden = true;
-  $('staff').textContent = '';
-  $('signout').hidden = true;
-  $('login-form').reset();
-  $('login').hidden = false;
-  document.querySelectorAll('nav button').forEach((button) => { button.disabled = true; });
-  message();
-  $('staff-code').focus();
+  perform(event.currentTarget, async () => {
+    await getData('close');
+    staffSession = profile = staffCode = receipt = undefined;
+    cart.clear();
+    model = blank();
+    workspace.replaceChildren();
+    workspace.hidden = true;
+    $('staff').textContent = '';
+    $('signout').hidden = true;
+    $('login-form').reset();
+    $('login').hidden = false;
+    document.querySelectorAll('nav button').forEach((button) => { button.disabled = true; });
+    $('staff-code').focus();
+  });
 });
 
 function show(next) {

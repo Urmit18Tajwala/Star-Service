@@ -62,17 +62,31 @@ function read_(book, name) {
   })).filter(row=>String(row[fields[0]]).trim())};
 }
 
-function requireShopKey_(properties, key) {
-  const expected = properties.getProperty('SHOP_KEY_SHA256');
-  if (!expected || !/^[0-9a-f]{64}$/.test(expected)) throw new Error('The owner needs to configure this shop portal.');
-  if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) throw new Error('Set up this shop browser first.');
-  const actual = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key, Utilities.Charset.UTF_8)
-    .map(byte => (byte & 255).toString(16).padStart(2, '0')).join('');
-  let difference = 0;
-  for (let index = 0; index < expected.length; index++) {
-    difference |= actual.charCodeAt(index) ^ expected.charCodeAt(index);
+const LOGIN_ATTEMPT_WINDOW_MS = 5 * 60 * 1000;
+const LOGIN_FAILURE_LIMIT = 8;
+const SESSION_SECONDS = 6 * 60 * 60;
+
+function openSession_(book, code, properties, sessions) {
+  const now = Date.now();
+  const saved = JSON.parse(properties.getProperty('STAFF_LOGIN_FAILURES') || '{}');
+  const attempt = Number(saved.until) > now ? saved : {count:0, until:now + LOGIN_ATTEMPT_WINDOW_MS};
+  if (attempt.count >= LOGIN_FAILURE_LIMIT) {
+    throw new Error('Too many incorrect staff IDs. Try again in a few minutes.');
   }
-  if (difference !== 0) throw new Error('The shop access key was rejected. Ask the owner to set up this browser again.');
+  let profile;
+  try {
+    profile = staff_(book, code);
+  } catch (error) {
+    if (String(error.message).startsWith('REJECTED:')) {
+      attempt.count++;
+      properties.setProperty('STAFF_LOGIN_FAILURES', JSON.stringify(attempt));
+    }
+    throw error;
+  }
+  const model = model_(book, profile);
+  const session = Utilities.getUuid() + Utilities.getUuid();
+  sessions.put('staff:' + session, code, SESSION_SECONDS);
+  return {profile, model, session};
 }
 
 function staff_(book, code) {
@@ -88,17 +102,27 @@ function staff_(book, code) {
   return {name:String(row.name),code,role:'staff'};
 }
 
-function request(action, code, payload, shopKey) {
+function request(action, credential, payload) {
   const properties = PropertiesService.getScriptProperties();
-  requireShopKey_(properties, shopKey);
+  const sessions = CacheService.getScriptCache();
   const bookId = properties.getProperty('BOOK_ID');
   if (!bookId) throw new Error('Set up the workbook before opening the portal.');
-  const book = SpreadsheetApp.openById(bookId);
+  if (action !== 'open' && (typeof credential !== 'string' || !/^[0-9a-f-]{72}$/i.test(credential))) {
+    throw new Error('Sign in with your staff ID first.');
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const profile = staff_(book,code);
-    if (action==='open') return {profile,model:model_(book,profile)};
+    const book = SpreadsheetApp.openById(bookId);
+    if (action === 'open') return openSession_(book, credential, properties, sessions);
+    const key = 'staff:' + credential;
+    if (action === 'close') {
+      sessions.remove(key);
+      return {};
+    }
+    const code = sessions.get(key);
+    if (!code) throw new Error('Your session expired. Sign out and enter your staff ID again.');
+    const profile = staff_(book, code);
     if (action==='sale') {
       const receipt=sale_(book, profile, payload);
       return {receipt,model:model_(book,profile)};
